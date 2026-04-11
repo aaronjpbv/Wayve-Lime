@@ -1,465 +1,467 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import {
-  StyleSheet,
-  Text,
-  View,
-  Image, 
-  StatusBar,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  ViewStyle,
-  TextStyle,
-  ImageStyle,  
+  StyleSheet, Text, View, Image, StatusBar,
+  ScrollView, TouchableOpacity, SafeAreaView,
+  Animated, ViewStyle, TextStyle, ImageStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
-/**
- * Wayve Root Component
- * Using React.JSX.Element for explicit TypeScript return typing.
- */
+// ─────────────────────────────────────────────
+// DESIGN PRINCIPLE 1 — UNIFIED
+// One token per role. Change primary here and
+// it updates everywhere automatically.
+// ─────────────────────────────────────────────
+const C = {
+  primary:     '#06AED5',   // Wayve blue — one source of truth
+  primaryDark: '#013a63',   // pressed / text on light
+  surface:     '#FFFFFF',
+  background:  '#F4F7F9',
+  text:        '#1A2A3A',   // WCAG AA on white
+  textMuted:   '#4A5568',   // WCAG AA on white (not #999 — too light)
+  border:      '#E2E8F0',
+  free:        '#22C55E',
+  header:      '#0077b6',
+};
+
+// Spacing scale — 4 values only (8 / 16 / 24 / 32)
+const S = { xs: 8, sm: 16, md: 24, lg: 32 };
+
+// ─────────────────────────────────────────────
+// TYPES
+// ─────────────────────────────────────────────
+interface Event {
+  id: number;
+  title: string;
+  category: string;
+  date: string;
+  time: string;
+  location: string;
+  price: string;
+  imageURL: string;
+}
+
+interface NavItem {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+}
+
+// ─────────────────────────────────────────────
+// DATA  (will move to data/events.ts next step)
+// ─────────────────────────────────────────────
+const INTERESTS = [
+  'All', 'Sports', 'Arts & Craft', 'Community', 'Culture',
+  'Fitness', 'Fetes', 'Anime', 'Concerts', 'Book & Leisure',
+  'Religion', 'Theatre',
+];
+
+const EVENTS: Event[] = [
+  {
+    id: 1,
+    title: 'St Josephs 5K Run',
+    category: 'Sports',
+    date: 'THU, APR 8',
+    time: '7:00 AM',
+    location: 'St Joseph, Port of Spain',
+    price: 'Free',
+    imageURL: 'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=600&q=80',
+  },
+  {
+    id: 2,
+    title: 'Morning Yoga Session',
+    category: 'Fitness',
+    date: 'SAT, APR 11',
+    time: '11:00 AM – 1:30 PM',
+    location: 'St James, Port of Spain',
+    price: '$36',
+    imageURL: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=600&q=80',
+  },
+  {
+    id: 3,
+    title: 'Sisters Book Club',
+    category: 'Book & Leisure',
+    date: 'SAT, NOV 15',
+    time: '11:00 AM – 6:00 PM',
+    location: 'D Cafe, San Fernando',
+    price: 'Free',
+    imageURL: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600&q=80',
+  },
+
+  {id:4,
+    title: 'Art in the Park',
+    category: 'Arts & Craft',
+    date: 'Sun, April 26th',
+    time: '10:00 AM - 4:00 PM',
+    location: 'Queen’s Park Savannah, Port of Spain',
+    price: '150.00',
+    imageURL: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=600&q=80',
+  }
+];
+
+
+const NAV_ITEMS: NavItem[] = [
+  { icon: 'home',            label: 'Home'     },
+  { icon: 'search',          label: 'Discover' },
+  { icon: 'calendar',        label: 'Events'   },
+  { icon: 'heart',           label: 'Saved'    },
+  { icon: 'person',          label: 'Profile'  },
+];
+
+// ─────────────────────────────────────────────
+// DESIGN PRINCIPLE 3 — ICONIC
+// AnimatedCard: a small spring animation on press
+// gives physical feedback — the card "dips" when
+// tapped, communicating it is interactive.
+// This is the Conversational principle in action.
+// ─────────────────────────────────────────────
+function AnimatedCard({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
+  // useRef holds a value that persists across renders
+  // without causing a re-render itself — perfect for
+  // animation values.
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const onPressIn = () =>
+    Animated.spring(scale, {
+      toValue: 0.97,
+      useNativeDriver: true,   // runs on UI thread — silky smooth
+    }).start();
+
+  const onPressOut = () =>
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+    }).start();
+
+  return (
+    <Animated.View style={[style, { transform: [{ scale }] }]}>
+      <TouchableOpacity
+        activeOpacity={1}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+      >
+        {children}
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+// ─────────────────────────────────────────────
+// ROOT COMPONENT
+// ─────────────────────────────────────────────
 export default function App(): React.JSX.Element {
+  const [selectedInterest, setSelectedInterest] = useState<string>('All');
+  const [activeNav, setActiveNav] = useState<string>('Home');
 
-  // User interests data
-  const interests = [
-  'All',
-  'Sports',
-  'Arts & Craft',
-  'Community',
-  'Culture',
-  'Fitness',
-  'Fetes',
-  'Anime',
-  'Concerts',
-  'Book & Leisure',
-  'Religion',
-  'Theatre',
-];     
-
-  // Events data 
-  const events = [
-    {
-      id: 1,
-      title: ' St Josephs 5K Run',
-      category: 'Running',
-      date: 'THU, APR 8th',
-      time: '7:AM',
-      location: 'St Joseph, Port of Spain',
-      price: '',
-      imageURL:'https://runtheday.com/_next/image/?url=https%3A%2F%2F24032640.fs1.hubspotusercontent-na1.net%2Fhubfs%2F24032640%2FUntitled%2520design.jpg&w=3840&q=75', 
-    },
-    {
-      id: 2,
-      title: 'Yoga Session',
-      category: 'Health & Wellness',
-      date: 'SAT, APR 11th',
-      time: '11:00AM - 1:30PM',
-      location: 'St James, Port of Spain',
-      price: '$36',
-      imageURL:'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/11/1c/94/49/linda-malone-visits-the.jpg?w=900&h=500&s=1',
-    },
-
-
-
-    {
-      id: 3,
-      title: 'Sisters Book Club Meetup',
-      category: 'Reading&Leisure',
-      date: 'SAT, NOV 15',
-      time: '11:00AM - 6:00PM',
-      location: 'D Cafe, San Fernando',
-      description:' Reserve a spot today limited spaces available',
-      price: 'Free',
-      imageURL:'https://www.refinery29.com/images/11674631.jpg?crop=40%3A21',
-    },
-  ]; 
-
-  // Helper to get category color
-  const getCategoryColor = (category: string): string => {
-    const colors: Record<string, string> = {
-      Running: '#4CAF50',
-      'Martial Arts': '#FF9800',
-      'Reading&Leisure': '#9C27B0',
-      Religion: '#2196F3',
-      Outdoors: '#00BCD4',
-    };
-    return colors[category] || '#06AED5';
-  };
+  // DESIGN PRINCIPLE 1 — UNIFIED (filter is now wired)
+  // This is what useState is for — derived UI from state.
+  // When selectedInterest changes, filteredEvents recalculates
+  // automatically before the next render.
+  const filteredEvents =
+    selectedInterest === 'All'
+      ? EVENTS
+      : EVENTS.filter((e) => e.category === selectedInterest);
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#06AED5" />
-      
-      <ScrollView 
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={true}
-      >
-        {/* Header Section */}
-        <View style={styles.header}>
-          <Text style={styles.logo}>Wayve</Text>
-          <Text style={styles.tagline}>Join the Wayve find your Community and Lime </Text> 
+      <StatusBar barStyle="light-content" backgroundColor={C.header} />
 
-          {/* Search Bar */}
-          <TouchableOpacity style={styles.searchContainer}>
-            <Text style={styles.searchIcon}>🔍</Text>
-            <Text style={styles.searchPlaceholder}>Search events, activities...</Text>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 }}
+      >
+        {/* ── HEADER ── */}
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <View>
+              <Text style={styles.logo}>LinkUp</Text> 
+              <Text style={styles.tagline}>
+                Never miss out on an event again. Discover and join a Community today.
+              </Text>
+            </View>
+            {/* DESIGN PRINCIPLE 2 — UNIVERSAL
+                Notification bell — clear purpose, large tap target */}
+            <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7}>
+              <Ionicons name="notifications-outline" size={22} color="#fff" />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity style={styles.searchBar} activeOpacity={0.8}>
+            <Ionicons name="search-outline" size={18} color={C.textMuted} />
+            <Text style={styles.searchText}>Search events, activities...</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Interests Section */}
+        {/* ── INTEREST CHIPS ── */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Interests</Text>
+          <Text style={styles.sectionTitle}>Interests</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={styles.interestsScroll}
+            contentContainerStyle={styles.chipsRow}
           >
-            {interests.map((interest, index) => (
-              <TouchableOpacity key={index} style={styles.interestChip}>
-                <Text style={styles.interestText}>{interest}</Text>
-              </TouchableOpacity>
-            ))}
+            {INTERESTS.map((interest) => {
+              const active = selectedInterest === interest;
+              return (
+                <TouchableOpacity
+                  key={interest}
+                  onPress={() => setSelectedInterest(interest)}
+                  activeOpacity={0.75}
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                    {interest}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         </View>
 
-        {/* Upcoming Events Section */}
+        {/* ── EVENTS ── */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Upcoming Events</Text>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>
+              {selectedInterest === 'All' ? 'Upcoming Events' : selectedInterest}
+            </Text>
+            <Text style={styles.seeAll}>See all</Text>
+          </View>
 
-          {events.map((event) => (
-            <TouchableOpacity key={event.id} style={styles.eventCard}>
-            <Image
-            source={{ uri: event.imageURL}} 
-            style={styles.eventImage}
-            resizeMode="cover" 
-              />
-              <View style={styles.eventDetails}>
-                <View style={styles.eventHeader}>
-                  <Text style={styles.eventTitle}>{event.title}</Text>
-                  <View style={[styles.categoryBadge, { backgroundColor: getCategoryColor(event.category) }]}>
-                    <Text style={styles.categoryText}>{event.category}</Text>
-                  </View>
+          {filteredEvents.length === 0 ? (
+            // DESIGN PRINCIPLE 2 — UNIVERSAL
+            // Empty state: never leave a blank screen.
+            // Tell the user what happened and what to do.
+            <View style={styles.emptyState}>
+              <Ionicons name="calendar-outline" size={40} color={C.border} />
+              <Text style={styles.emptyTitle}>No events yet</Text>
+              <Text style={styles.emptyText}>
+                No {selectedInterest} events right now.{'\n'}Check back soon!
+              </Text>
+            </View>
+          ) : (
+            filteredEvents.map((event) => (
+              // AnimatedCard wraps each card for spring press feedback
+              <AnimatedCard key={event.id} style={styles.card}>
+                <Image
+                  source={{ uri: event.imageURL }}
+                  style={styles.cardImage}
+                  resizeMode="cover"
+                />
+
+                {/* Category badge — absolute over image */}
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{event.category}</Text>
                 </View>
 
-                <Text style={styles.eventDate}>{event.date}</Text>
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardTitle}>{event.title}</Text>
 
-                {event.time ? (
-                  <View style={styles.eventInfoRow}>
-                    <Text style={styles.eventIcon}>⏰</Text>
-                    <Text style={styles.eventInfoText}>{event.time}</Text>
+                  {/* Date row */}
+                  <View style={styles.infoRow}>
+                    <Ionicons name="calendar-outline" size={13} color={C.primary} />
+                    <Text style={styles.infoText}>{event.date}</Text>
                   </View>
-                ) : null}
 
-                {event.location ? (
-                  <View style={styles.eventInfoRow}>
-                    <Text style={styles.eventIcon}>📍</Text>
-                    <Text style={styles.eventInfoText}>{event.location}</Text>
+                  {/* Time row */}
+                  <View style={styles.infoRow}>
+                    <Ionicons name="time-outline" size={13} color={C.primary} />
+                    <Text style={styles.infoText}>{event.time}</Text>
                   </View>
-                ) : null}
 
-                {event.price ? (
-                  <View style={styles.eventInfoRow}>
-                    <Text style={styles.eventIcon}>💰</Text>
-                    <Text style={[styles.eventInfoText, event.price === 'Free' && styles.freeText]}>
+                  {/* Location row */}
+                  <View style={styles.infoRow}>
+                    <Ionicons name="location-outline" size={13} color={C.primary} />
+                    <Text style={styles.infoText}>{event.location}</Text>
+                  </View>
+
+                  {/* DESIGN PRINCIPLE 3 — ICONIC
+                      The primary action is a real button, not a text link.
+                      It is impossible to miss. */}
+                  <View style={styles.cardFooter}>
+                    <Text
+                      style={[
+                        styles.price,
+                        event.price === 'Free' && styles.priceFree,
+                      ]}
+                    >
                       {event.price}
                     </Text>
+                    <TouchableOpacity
+                      style={styles.joinBtn}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.joinBtnText}>View Details</Text>
+                    </TouchableOpacity>
                   </View>
-                ) : null}
-
-                <Text style={styles.detailsButton}>View Details →</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+                </View>
+              </AnimatedCard>
+            ))
+          )}
         </View>
-
-      
-
-        {/* Bottom padding to ensure content doesn't get cut off */}
-        <View style={styles.bottomPadding} />
       </ScrollView>
 
-      {/* Bottom Navigation */}
+      {/* ── BOTTOM NAV ──
+          DESIGN PRINCIPLE 2 — UNIVERSAL
+          Active state is now visible. Tap targets are 48pt. */}
       <View style={styles.bottomNav}>
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>🏠</Text>
-          <Text style={styles.navText}>Home</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>🔍</Text>
-          <Text style={styles.navText}>Discover</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>📅</Text>
-          <Text style={styles.navText}>Events</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>❤️</Text>
-          <Text style={styles.navText}>Saved</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.navItem}>
-          <Text style={styles.navIcon}>👤</Text>
-          <Text style={styles.navText}>Profile</Text>
-        </TouchableOpacity>
+        {NAV_ITEMS.map((item) => {
+          const active = activeNav === item.label;
+          return (
+            <TouchableOpacity
+              key={item.label}
+              style={styles.navItem}
+              onPress={() => setActiveNav(item.label)}
+              activeOpacity={0.7}
+            >
+              <Ionicons
+                name={active ? item.icon : (`${item.icon}-outline` as keyof typeof Ionicons.glyphMap)}
+                size={24}
+                color={active ? C.primary : C.textMuted}
+              />
+              <Text style={[styles.navText, active && styles.navTextActive]}>
+                {item.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </SafeAreaView>
   );
 }
 
-// Defining the Shape of our Styles for TypeScript
+// ─────────────────────────────────────────────
+// STYLES — using C and S tokens throughout
+// ─────────────────────────────────────────────
 interface Styles {
-  safeArea: ViewStyle;
-  scrollView: ViewStyle;
-  header: ViewStyle;
-  logo: TextStyle;
-  tagline: TextStyle;
-  searchContainer: ViewStyle;
-  searchIcon: TextStyle;
-  searchPlaceholder: TextStyle;
-  section: ViewStyle;
-  sectionTitle: TextStyle;
-  interestsScroll: ViewStyle;
-  interestChip: ViewStyle;
-  interestText: TextStyle;
-  eventCard: ViewStyle;
-  eventDetails: ViewStyle;
-  eventHeader: ViewStyle;
-  eventTitle: TextStyle;
-  categoryBadge: ViewStyle;
-  categoryText: TextStyle;
-  eventDate: TextStyle;
-  eventInfoRow: ViewStyle;
-  eventIcon: TextStyle;
-  eventInfoText: TextStyle;
-  eventImage: ImageStyle; 
-  freeText: TextStyle;
-  detailsButton: TextStyle;
-  banner: ViewStyle;
-  bannerContent: ViewStyle;
-  bannerTitle: TextStyle;
-  bannerSubtitle: TextStyle;
-  bannerButton: ViewStyle;
-  bannerButtonText: TextStyle;
-  bannerIcon: TextStyle;
-  bottomPadding: ViewStyle;
-  bottomNav: ViewStyle;
-  navItem: ViewStyle;
-  navIcon: TextStyle;
-  navText: TextStyle;
+  safeArea: ViewStyle; scrollView: ViewStyle;
+  header: ViewStyle; headerTop: ViewStyle;
+  logo: TextStyle; tagline: TextStyle;
+  bellBtn: ViewStyle; searchBar: ViewStyle; searchText: TextStyle;
+  section: ViewStyle; sectionRow: ViewStyle;
+  sectionTitle: TextStyle; seeAll: TextStyle;
+  chipsRow: ViewStyle; chip: ViewStyle; chipActive: ViewStyle;
+  chipText: TextStyle; chipTextActive: TextStyle;
+  card: ViewStyle; cardImage: ImageStyle; badge: ViewStyle;
+  badgeText: TextStyle; cardBody: ViewStyle; cardTitle: TextStyle;
+  infoRow: ViewStyle; infoText: TextStyle;
+  cardFooter: ViewStyle; price: TextStyle; priceFree: TextStyle;
+  joinBtn: ViewStyle; joinBtnText: TextStyle;
+  emptyState: ViewStyle; emptyTitle: TextStyle; emptyText: TextStyle;
+  bottomNav: ViewStyle; navItem: ViewStyle;
+  navText: TextStyle; navTextActive: TextStyle;
 }
 
 const styles = StyleSheet.create<Styles>({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FFFF', 
-  },
-  scrollView: {
-    flex: 1,
-  },
+  safeArea:   { flex: 1, backgroundColor: C.background },
+  scrollView: { flex: 1 },
+
+  // Header
   header: {
-    backgroundColor: '#0077b6', 
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 30,
+    backgroundColor: C.header,
+    paddingTop: S.sm,
+    paddingHorizontal: S.sm,
+    paddingBottom: S.md,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
   },
-  logo: {
-    fontSize: 42,
-    fontWeight: '700',
-    color: '#7BCEF6',    
-    letterSpacing: -1,
-    marginBottom: 8,
-  },
-  tagline: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.95)',
-    marginBottom: 24,
-    fontWeight: '500',
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  searchIcon: {
-    fontSize: 18,
-    marginRight: 12,
-    color: '#999',
-  },
-  searchPlaceholder: {
-    fontSize: 16,
-    color: '#999',
-    flex: 1,
-  },
-  section: {
-    marginTop: 24,
-    paddingHorizontal: 20,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 16,
-  },
-  interestsScroll: {
-    flexGrow: 0,
-  },
-  interestChip: {
-    backgroundColor: '#457b9d',  
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 25,
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: '#003049',
-  },
-  interestText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#edf6f9',  
-  },
-  eventCard: {
-    backgroundColor: '#F0FDFA',      
-    borderRadius: 16,
-    marginBottom: 16,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  eventDetails: {
-    padding: 16,
-  },
-  eventHeader: {
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    marginBottom: S.sm,
   },
-  eventTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    flex: 1,
-    marginRight: 8,
+  logo: {
+    fontSize: 40,
+    fontWeight: '800',
+    color: '#fff',
+    letterSpacing: -1,
   },
-  categoryBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  tagline: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
+    marginTop: 2,
+  },
+  bellBtn: {
+    width: 44, height: 44,         // UNIVERSAL: minimum touch target
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    paddingHorizontal: S.sm,
+    paddingVertical: 12,
+    gap: S.xs,
+  },
+  searchText: { fontSize: 15, color: C.textMuted, flex: 1 },
+
+  // Sections
+  section:      { marginTop: S.md, paddingHorizontal: S.sm },
+  sectionRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: C.text },
+  seeAll:       { fontSize: 13, color: C.primary, fontWeight: '600' },
+
+  // Chips
+  chipsRow:        { gap: S.xs, paddingBottom: 4 },
+  chip:            { paddingHorizontal: S.sm, paddingVertical: S.xs, borderRadius: 20, borderWidth: 1.5, borderColor: C.primaryDark, backgroundColor: C.surface },
+  chipActive:      { backgroundColor: C.primaryDark, borderColor: C.primaryDark },
+  chipText:        { fontSize: 13, fontWeight: '500', color: C.primaryDark },
+  chipTextActive:  { color: '#fff' },
+
+  // Cards
+  card: {
+    backgroundColor: C.surface,
+    borderRadius: 16,
+    marginBottom: S.sm,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  cardImage: { width: '100%', height: 180 },
+  badge: {
+    position: 'absolute', top: 12, right: 12,
+    backgroundColor: C.primaryDark,
+    paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: 8,
   },
-  categoryText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  eventDate: {
-    fontSize: 13,
-    color: '#003049',  
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  eventInfoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  eventIcon: {
-    fontSize: 13,
-    marginRight: 8,
-    color: '#999',
-  },
-  eventInfoText: {
-    fontSize: 13,
-    color: '#666',
-  },
-  freeText: {
-    color: '#4CAF50',
-    fontWeight: '600',
-  },
-  detailsButton: {
-    marginTop: 10,
-    fontSize: 13,
-    color: '#023e8a',
-    fontWeight: '600',
-  },
-  banner: {
-    backgroundColor: '#1a1a2e',
-    marginHorizontal: 20,
-    marginTop: 16,
-    marginBottom: 8,
-    borderRadius: 16,
-    padding: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  bannerContent: {
-    flex: 1,
-  },
-  bannerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#fff',
-    marginBottom: 4,
-  },
-  bannerSubtitle: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-    marginBottom: 12,
-  },
-  bannerButton: {
-    backgroundColor: '#0077b6',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    alignSelf: 'flex-start',
-  },
-  bannerButtonText: {
-    fontSize: 12,
-    color: '#fff',
-    fontWeight: '600',
-  },
-  bannerIcon: {
-    fontSize: 48,
-  },
-  bottomPadding: {
-    height: 80,
-  },
+  badgeText:  { fontSize: 11, fontWeight: '700', color: '#fff' },
+  cardBody:   { padding: S.sm },
+  cardTitle:  { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: S.xs },
+  infoRow:    { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 5 },
+  infoText:   { fontSize: 13, color: C.textMuted },
+  cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 0.5, borderTopColor: C.border },
+  price:      { fontSize: 15, fontWeight: '700', color: C.text },
+  priceFree:  { color: C.free },
+
+  // Join button — ICONIC: a real button, not a text link
+  joinBtn:     { backgroundColor: C.primary, paddingHorizontal: S.sm, paddingVertical: S.xs, borderRadius: 20 },
+  joinBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+
+  // Empty state
+  emptyState: { alignItems: 'center', paddingVertical: 40, gap: 10 },
+  emptyTitle: { fontSize: 16, fontWeight: '600', color: C.text },
+  emptyText:  { fontSize: 14, color: C.textMuted, textAlign: 'center', lineHeight: 22 },
+
+  // Bottom nav — UNIVERSAL: 48pt touch targets, active state visible
   bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingVertical: 10,
-    paddingBottom: 20,
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+    flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center',
+    backgroundColor: C.surface,
+    paddingVertical: 10, paddingBottom: 20,
+    borderTopWidth: 0.5, borderTopColor: C.border,
+    position: 'absolute', bottom: 0, left: 0, right: 0,
   },
-  navItem: {
-    alignItems: 'center',
-  },
-  navIcon: {
-    fontSize: 22,
-    marginBottom: 4,
-  },
-  navText: {
-    fontSize: 11,
-    color: '#666',
-  },
-    eventImage: {
-    width: '100%',
-    height: 160,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    }, 
-  
-}); 
+  navItem:       { alignItems: 'center', minWidth: 48, minHeight: 48, justifyContent: 'center' },
+  navText:       { fontSize: 11, color: C.textMuted, marginTop: 2 },
+  navTextActive: { color: C.primary, fontWeight: '600' },
+});
+
