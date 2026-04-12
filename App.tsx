@@ -20,7 +20,7 @@ const C = {
   textMuted:   '#4A5568',   // WCAG AA on white (not #999 — too light)
   border:      '#E2E8F0',
   free:        '#22C55E',
-  header:      '#0077b6',
+  header:      '#2a9d8f', 
 };
 
 // Spacing scale — 4 values only (8 / 16 / 24 / 32)
@@ -179,12 +179,12 @@ export default function App(): React.JSX.Element {
         <View style={styles.header}>
           <View style={styles.headerTop}>
             <View>
-              <Text style={styles.logo}>LinkUp</Text> 
+              <Text style={styles.logo}>Finda </Text> 
               <Text style={styles.tagline}>
                 Never miss out on an event again. Discover and join a Community today.
               </Text>
             </View>
-            {/* DESIGN PRINCIPLE 2 — UNIVERSAL
+            {/* DESIGN PRINCIPLE 2 — UNIVERSAL  
                 Notification bell — clear purpose, large tap target */}
             <TouchableOpacity style={styles.bellBtn} activeOpacity={0.7}>
               <Ionicons name="notifications-outline" size={22} color="#fff" />
